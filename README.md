@@ -131,11 +131,11 @@ Processo principal (Electron)
 
 **Requisitos:** Windows 10/11 (x64) e conexão com a internet.
 
-O instalador é gerado localmente por `npm run dist` (veja [Desenvolvimento](#desenvolvimento)) em:
+**Baixe o instalador pronto na página de releases:**
 
-```
-release/FinancasPlus-Setup-1.0.0.exe
-```
+> **[⬇️ FinançasPlus-Setup-1.0.0.exe](https://github.com/Pedro-coisas-inuteis/pc-gamer/releases/download/v1.0.0/FinancasPlus-Setup-1.0.0.exe)** — [ver release v1.0.0](https://github.com/Pedro-coisas-inuteis/pc-gamer/releases/tag/v1.0.0)
+
+Também é possível gerar o instalador localmente com `npm run dist` (veja [Desenvolvimento](#desenvolvimento)), em `release/FinancasPlus-Setup-1.0.0.exe`.
 
 1. Execute `FinancasPlus-Setup-1.0.0.exe`.
 2. Escolha a pasta de instalação (instalação **por usuário**, não precisa de administrador). O instalador cria atalhos na **Área de Trabalho** e no **Menu Iniciar**.
