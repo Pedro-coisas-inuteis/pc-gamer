@@ -1,0 +1,384 @@
+/* ==========================================================================
+   Finanças+ — base: variáveis, reset e utilitários
+   ========================================================================== */
+
+:root {
+  /* Paleta clara (padrão) */
+  --bg: #f7f5f0;
+  --bg-header: #fbfaf7;
+  --card-bg: #fcfbf8;
+  --surface-2: #f0ede6;
+  --ink: #131a26;
+  --ink-soft: #3e495c;
+  --muted: #747d8d;
+  --line: #131a26;
+  --line-soft: #dedad0;
+  --line-input: #1b2230;
+  --input-bg: #ffffff;
+
+  --sidebar: #0f1116;
+  --sidebar-ink: #f4f5f8;
+  --sidebar-muted: #b9c0d2;
+
+  --mint: #6ad9a7;
+  --mint-hover: #7ae3b4;
+  --mint-strong: #4fcca0;
+  --mint-ink: #131a26;
+  --mint-soft: #d9f5e8;
+  --green: #2fbf83;
+  --green-ink: #15805a;
+
+  --blue: #6fbcf0;
+  --blue-soft: #dceefb;
+  --blue-ink: #1d69a8;
+
+  --gold: #f3c65a;
+  --gold-soft: #fbeecb;
+  --gold-ink: #8a6112;
+
+  --coral-soft: #fbe1dc;
+  --coral-ink: #b1392f;
+  --danger: #e06055;
+
+  --panel-dark: #10141b;
+  --tip-title: #f7d65e;
+  --tip-text: #e9edf5;
+
+  --progress-track: #eae6dc;
+
+  --chart-text: #5d6675;
+  --chart-grid: #e6e2d8;
+  --chart-axis: #cfcabe;
+  --chart-cursor: rgba(19, 26, 38, 0.05);
+
+  --focus: #35b98b;
+  --focus-inset: rgba(19, 26, 38, 0.4);
+  --shadow-frame: rgba(19, 26, 38, 0.13);
+  --shadow-btn: rgba(19, 26, 38, 0.26);
+  --shadow-modal: rgba(11, 14, 21, 0.4);
+  --overlay: rgba(11, 14, 21, 0.62);
+  --scroll-thumb: #cfcabe;
+
+  --font-pixel: "Pixelify Sans", "Nunito", sans-serif;
+  --font-body: "Nunito", "Segoe UI", sans-serif;
+
+  /* Cantos em degraus (pixel): 8px externo / 6px interno; botões: 6px / 4px */
+  --clip-frame: polygon(
+    8px 0, calc(100% - 8px) 0,
+    calc(100% - 8px) 2px, calc(100% - 6px) 2px, calc(100% - 6px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 6px,
+    calc(100% - 2px) 6px, calc(100% - 2px) 8px, 100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 6px), calc(100% - 4px) calc(100% - 6px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 2px), 6px calc(100% - 2px), 6px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 6px),
+    2px calc(100% - 6px), 2px calc(100% - 8px), 0 calc(100% - 8px),
+    0 8px,
+    2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 8px 2px
+  );
+  --clip-frame-in: polygon(
+    6px 0, calc(100% - 6px) 0,
+    calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px,
+    2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0
+  );
+  --clip-btn: polygon(
+    6px 0, calc(100% - 6px) 0,
+    calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px,
+    2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 6px 0
+  );
+  --clip-btn-in: polygon(
+    4px 0, calc(100% - 4px) 0,
+    calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px),
+    0 4px,
+    2px 4px, 2px 2px, 4px 2px, 4px 0
+  );
+  --clip-chip: polygon(
+    4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px),
+    2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0
+  );
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1118;
+  --bg-header: #10151e;
+  --card-bg: #161c28;
+  --surface-2: #1d2534;
+  --ink: #eef2f8;
+  --ink-soft: #c4ccdb;
+  --muted: #8f9ab0;
+  --line: #47556f;
+  --line-soft: #283245;
+  --line-input: #3d4b66;
+  --input-bg: #0f141e;
+
+  --sidebar: #080a0f;
+  --sidebar-ink: #f4f5f8;
+  --sidebar-muted: #aab3c7;
+
+  --mint: #6ad9a7;
+  --mint-hover: #7ce5b8;
+  --mint-strong: #55d3a0;
+  --mint-soft: #153529;
+  --green: #4bd39a;
+  --green-ink: #82e8c0;
+
+  --blue: #74bdf0;
+  --blue-soft: #142c42;
+  --blue-ink: #93d3ff;
+
+  --gold-soft: #3a2f14;
+  --gold-ink: #f7d67c;
+
+  --coral-soft: #3d1f1c;
+  --coral-ink: #ffada4;
+
+  --panel-dark: #090c12;
+  --progress-track: #0e131d;
+
+  --chart-text: #9aa5ba;
+  --chart-grid: #232c3d;
+  --chart-axis: #3b4861;
+  --chart-cursor: rgba(255, 255, 255, 0.05);
+
+  --focus-inset: rgba(255, 255, 255, 0.55);
+  --shadow-frame: rgba(0, 0, 0, 0.42);
+  --shadow-btn: rgba(0, 0, 0, 0.5);
+  --shadow-modal: rgba(0, 0, 0, 0.65);
+  --overlay: rgba(3, 5, 9, 0.72);
+  --scroll-thumb: #33405a;
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Reset
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  user-select: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+li,
+figure {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  user-select: text;
+}
+
+img,
+svg {
+  display: block;
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--mint);
+  color: #131a26;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* --------------------------------------------------------------------------
+   Utilitários
+   -------------------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pix-icon {
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.pix-icon--svg {
+  display: block;
+}
+
+/* Moldura com cantos em degraus: 2px de borda + preenchimento */
+.pix-frame {
+  --frame-color: var(--line);
+  --fill-color: var(--card-bg);
+  position: relative;
+  background: var(--frame-color);
+  clip-path: var(--clip-frame);
+  padding: 2px;
+  filter: drop-shadow(0 3px 0 var(--shadow-frame));
+}
+
+.pix-frame__in {
+  background: var(--fill-color);
+  clip-path: var(--clip-frame-in);
+  height: 100%;
+  min-width: 0;
+}
+
+/* Indicador de carregamento em pixel (quadradinho piscando) */
+.pix-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: currentColor;
+  box-shadow:
+    4px 0 0 currentColor,
+    -4px 0 0 currentColor;
+  animation: pix-blink 0.8s steps(2, end) infinite;
+}
+
+.pix-spinner--light {
+  color: var(--mint);
+}
+
+@keyframes pix-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,32 @@
+appId: com.pedrohenrique.financasplus
+productName: Finanças+
+copyright: Copyright © 2026 Pedro Henrique Pereira Ribas
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: build/icon.png
+    to: icon.png
+asar: true
+artifactName: FinancasPlus-Setup-${version}.${ext}
+win:
+  executableName: FinancasPlus
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Finanças+
+  uninstallDisplayName: Finanças+
+  deleteAppDataOnUninstall: false
+  installerLanguages:
+    - pt_BR
