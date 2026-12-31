@@ -1,17 +1,17 @@
 // Ponte do Finanças+ para o modo estático (Render Static Site).
 // Expõe window.financas com a mesma API do preload do Electron, mas conversando
-// com a Neon Auth e a Neon Function por caminhos na mesma origem:
-//   /neon-auth/*  -> rewrite para a Neon Auth
-//   /api/*        -> rewrite para a Neon Function
-// O cookie de sessão da Neon Auth fica no navegador (HttpOnly) e o JWT é obtido
-// em /neon-auth/token e mantido apenas em memória.
+// diretamente com a Neon Auth e a Neon Function (CORS + origem confiável).
+// O cookie de sessão da Neon Auth fica no navegador (HttpOnly/Secure) e o JWT
+// é obtido em /token e mantido apenas em memória.
 
 (function () {
   "use strict";
 
   if (window.financas) return;
 
-  const AUTH_PREFIX = "/neon-auth";
+  const AUTH_BASE_URL =
+    "https://ep-autumn-meadow-bnimxtpt.neonauth.c-10.us-east-2.aws.neon.tech/neondb/auth";
+  const API_BASE_URL = "https://br-floral-silence-bn10haz9-api.compute.c-10.us-east-2.aws.neon.tech";
   const TOKEN_TTL_MS = 5 * 60_000;
 
   const ERROR_MESSAGES = {
@@ -45,7 +45,7 @@
     if (body !== undefined) headers["Content-Type"] = "application/json";
 
     try {
-      const res = await fetch(AUTH_PREFIX + path, {
+      const res = await fetch(AUTH_BASE_URL + path, {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -233,11 +233,11 @@
       try {
         const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
         if (body !== undefined) headers["Content-Type"] = "application/json";
-        res = await fetch(path, {
+        res = await fetch(API_BASE_URL + path, {
           method,
           headers,
           body: body !== undefined ? JSON.stringify(body) : undefined,
-          credentials: "same-origin",
+          credentials: "omit",
           cache: "no-store",
         });
       } catch (error) {

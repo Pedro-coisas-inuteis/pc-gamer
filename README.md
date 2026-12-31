@@ -127,7 +127,7 @@ Processo principal (Electron)
 - A janela roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`; navegação para fora é bloqueada e links externos abrem no navegador padrão.
 - As agregações e os gráficos (guardado, investido, evolução mensal, alocação) são calculados no app a partir de `GET /api/data`.
 
-**Versão web (modo estático — usado no Render):** o build `npm run build:web` gera `out/web` (HTML, assets e `web-bridge.js`). A ponte `web/static/web-bridge.js` define `window.financas` no navegador e chama caminhos na mesma origem: `/neon-auth/*` e `/api/*`, que o Render Static Site reescreve (rewrite) para a Neon Auth e para a Neon Function. O cookie de sessão `HttpOnly`/`Secure` da Neon Auth fica no navegador (primeira parte) e o JWT é buscado em `/neon-auth/token` e mantido apenas em memória. As respostas seguem o mesmo formato dos canais IPC do Electron, incluindo as mensagens de erro em português.
+**Versão web (modo estático — usado no Render):** o build `npm run build:web` gera `out/web` (HTML, assets e `web-bridge.js`). A ponte `web/static/web-bridge.js` define `window.financas` no navegador e chama diretamente a Neon Auth e a Neon Function via CORS (o CSP do build web libera essas duas origens em `connect-src`). O cookie de sessão `HttpOnly`/`Secure` da Neon Auth fica no navegador (com `SameSite=None; Partitioned`) e o JWT é buscado em `/token` e mantido apenas em memória. As respostas seguem o mesmo formato dos canais IPC do Electron, incluindo as mensagens de erro em português.
 
 **Versão web (modo Node — alternativa/auto-hospedado):** `web/server.mjs` serve `out/renderer`, injeta `web/bridge.js` e faz proxy da Neon Auth e da Neon Function. Nesse modo o cookie da Neon Auth fica guardado no servidor num cookie `HttpOnly`/`SameSite=Lax` (`financas_session`) e o JWT fica em cache no servidor — o navegador nunca vê o JWT. As chamadas `/web/auth/*` e `/web/data/*` têm as mesmas respostas que os canais IPC.
 
@@ -162,16 +162,14 @@ A versão web está publicada em **https://pc-gamer-v7ss.onrender.com** (Render 
 ### Modo estático (Render Static Site)
 
 - **Build:** `npm run build:web` (`vite.web.config.ts`) gera `out/web` com `index.html`, assets e `web-bridge.js`.
-- **`web/static/web-bridge.js`** — implementa `window.financas` no navegador via `fetch` na mesma origem (`/neon-auth/*` e `/api/*`), com a mesma API exposta pelo preload do Electron.
+- **`web/static/web-bridge.js`** — implementa `window.financas` no navegador via `fetch` direto na Neon Auth e na Neon Function (CORS), com a mesma API exposta pelo preload do Electron.
 - **Configuração no Render (Static Site):**
   - Build Command: `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --include=dev --no-audit --no-fund && npm run build:web`
   - Publish Directory: `out/web`
-  - Rewrites (Redirects/Rewrites):
-    - `/neon-auth/*` → `https://ep-autumn-meadow-bnimxtpt.neonauth.c-10.us-east-2.aws.neon.tech/neondb/auth/*`
-    - `/api/*` → `https://br-floral-silence-bn10haz9-api.compute.c-10.us-east-2.aws.neon.tech/api/*`
-  - A origem pública do site precisa estar em **Trusted origins** da Neon Auth (já cadastrada para `https://pc-gamer-v7ss.onrender.com`).
+  - Não precisa de Redirects/Rewrites.
+  - A origem pública do site precisa estar em **Trusted origins** da Neon Auth (já cadastrada para `https://pc-gamer-v7ss.onrender.com`), e a Neon Function `api` libera essa origem via CORS (`server/index.ts`; origens extras podem ser passadas em `WEB_ORIGINS`, separadas por vírgula).
 
-Rodar localmente (o proxy do Vite encaminha `/neon-auth` e `/api` para o Neon; `http://localhost:5173` é uma origem confiável na Neon Auth):
+Rodar localmente (`http://localhost:5173` é uma origem confiável na Neon Auth e está liberada no CORS da API):
 
 ```bash
 npm run build:web
@@ -293,7 +291,7 @@ neon deploy                      # publica neon.ts e a function `api` no branch 
 
 - **Sua senha nunca é armazenada no aplicativo**: cadastro, login e recuperação acontecem diretamente na Neon Auth.
 - O cookie de sessão (`HttpOnly`/`Secure`) fica na partição persistente `persist:financas-auth` e só é manipulado pelo processo principal do Electron. Após o login, o cookie é gravado imediatamente em disco (`flushStore`) para que a sessão sobreviva mesmo se o app for fechado logo em seguida.
-- Na versão web estática, o cookie de sessão continua `HttpOnly`/`Secure` (definido pela Neon Auth através do rewrite same-origin) e o JWT fica apenas em memória no navegador — nada sensível é gravado em `localStorage`.
+- Na versão web estática, o cookie de sessão continua `HttpOnly`/`Secure` (definido pela Neon Auth, com `SameSite=None; Partitioned`) e o JWT fica apenas em memória no navegador — nada sensível é gravado em `localStorage`. A API só responde com cabeçalhos CORS para as origens permitidas.
 - O renderer roda em sandbox, sem integração com Node, e só conversa com o processo principal por canais IPC tipados.
 - A API valida assinatura, emissor e expiração do JWT, valida todas as entradas com Zod e isola os dados por usuário.
 - O app não se conecta a bancos ou corretoras: todos os valores são informados manualmente por você.

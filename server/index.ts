@@ -25,6 +25,32 @@ type AppEnv = { Variables: { userId: string } };
 const app = new Hono<AppEnv>();
 
 // ---------------------------------------------------------------------------
+// CORS (versão web estática chama a API diretamente do navegador)
+// ---------------------------------------------------------------------------
+
+const allowedOrigins = new Set(
+  [
+    "https://pc-gamer-v7ss.onrender.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...(process.env.WEB_ORIGINS ?? "").split(",").map((value) => value.trim()),
+  ].filter(Boolean),
+);
+
+app.use("*", async (c, next) => {
+  const origin = c.req.header("origin");
+  c.header("Vary", "Origin");
+  if (origin && allowedOrigins.has(origin)) {
+    c.header("Access-Control-Allow-Origin", origin);
+    c.header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    c.header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept");
+    c.header("Access-Control-Max-Age", "86400");
+  }
+  if (c.req.method === "OPTIONS") return c.body(null, 204);
+  await next();
+});
+
+// ---------------------------------------------------------------------------
 // Validação
 // ---------------------------------------------------------------------------
 
