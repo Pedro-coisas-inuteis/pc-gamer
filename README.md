@@ -4,7 +4,7 @@
 
 Aplicativo de finanças pessoais para **Windows (desktop)** e para o **navegador (versão web)** que ajuda a organizar suas finanças com um visual **pixel art** cheio de personalidade: acompanhe quanto você já juntou, quanto investiu e quanto pretende guardar, com objetivos, carteira de investimentos, gráficos e um guia de investimentos para quem está começando.
 
-Feito com **Electron + React + TypeScript** (desktop), **Node** (versão web) e backend em **Neon** (Postgres + Neon Auth + Neon Functions).
+Feito com **Electron + React + TypeScript** (desktop), **Vite/React** (versão web) e backend em **Neon** (Postgres + Neon Auth + Neon Functions).
 
 <p align="center">
   <img src="docs/screenshots/login.png" alt="Tela de login do Finanças+" width="800">
@@ -102,8 +102,9 @@ Feito com **Electron + React + TypeScript** (desktop), **Node** (versão web) e 
 | Desktop | Electron 45, electron-vite (Vite 8), TypeScript 7 |
 | Interface | React 19, Recharts, CSS próprio (pixel art), fontes Pixelify Sans + Nunito |
 | Processo principal | Autenticação via Neon Auth em partição persistente, API com JWT Bearer e cache de 5 min |
+| Versão web | Build estático Vite (`out/web`) + `window.financas` no navegador, publicado como Static Site no Render |
 | Backend | Neon Postgres, Neon Auth (Managed Better Auth), Neon Function `api` (Hono + Zod + jose) |
-| Distribuição | electron-builder (instalador NSIS x64) |
+| Distribuição | electron-builder (instalador NSIS x64) + Static Site no Render |
 
 **Fluxo de dados**
 
@@ -126,7 +127,9 @@ Processo principal (Electron)
 - A janela roda com `contextIsolation`, `sandbox` e sem `nodeIntegration`; navegação para fora é bloqueada e links externos abrem no navegador padrão.
 - As agregações e os gráficos (guardado, investido, evolução mensal, alocação) são calculados no app a partir de `GET /api/data`.
 
-**Versão web:** o mesmo renderer é servido por `web/server.mjs`; `web/bridge.js` define `window.financas` no navegador e conversa apenas com o próprio servidor (mesma origem). O servidor guarda o cookie da Neon Auth num cookie `HttpOnly`/`SameSite=Lax` (`financas_session`) e mantém o JWT em cache no servidor — o navegador nunca vê o JWT. As chamadas `/web/auth/*` e `/web/data/*` têm as mesmas respostas que os canais IPC do Electron.
+**Versão web (modo estático — usado no Render):** o build `npm run build:web` gera `out/web` (HTML, assets e `web-bridge.js`). A ponte `web/static/web-bridge.js` define `window.financas` no navegador e chama caminhos na mesma origem: `/neon-auth/*` e `/api/*`, que o Render Static Site reescreve (rewrite) para a Neon Auth e para a Neon Function. O cookie de sessão `HttpOnly`/`Secure` da Neon Auth fica no navegador (primeira parte) e o JWT é buscado em `/neon-auth/token` e mantido apenas em memória. As respostas seguem o mesmo formato dos canais IPC do Electron, incluindo as mensagens de erro em português.
+
+**Versão web (modo Node — alternativa/auto-hospedado):** `web/server.mjs` serve `out/renderer`, injeta `web/bridge.js` e faz proxy da Neon Auth e da Neon Function. Nesse modo o cookie da Neon Auth fica guardado no servidor num cookie `HttpOnly`/`SameSite=Lax` (`financas_session`) e o JWT fica em cache no servidor — o navegador nunca vê o JWT. As chamadas `/web/auth/*` e `/web/data/*` têm as mesmas respostas que os canais IPC.
 
 ---
 
@@ -154,13 +157,32 @@ Também é possível gerar o instalador localmente com `npm run dist` (veja [Des
 
 ## Versão web (navegador)
 
-O Finanças+ também roda direto no navegador, com a mesma interface, conta e dados do app desktop (backend Neon compartilhado).
+A versão web está publicada em **https://pc-gamer-v7ss.onrender.com** (Render Static Site, plano free), com a mesma interface, conta e dados do app desktop (backend Neon compartilhado).
+
+### Modo estático (Render Static Site)
+
+- **Build:** `npm run build:web` (`vite.web.config.ts`) gera `out/web` com `index.html`, assets e `web-bridge.js`.
+- **`web/static/web-bridge.js`** — implementa `window.financas` no navegador via `fetch` na mesma origem (`/neon-auth/*` e `/api/*`), com a mesma API exposta pelo preload do Electron.
+- **Configuração no Render (Static Site):**
+  - Build Command: `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --include=dev --no-audit --no-fund && npm run build:web`
+  - Publish Directory: `out/web`
+  - Rewrites (Redirects/Rewrites):
+    - `/neon-auth/*` → `https://ep-autumn-meadow-bnimxtpt.neonauth.c-10.us-east-2.aws.neon.tech/neondb/auth/*`
+    - `/api/*` → `https://br-floral-silence-bn10haz9-api.compute.c-10.us-east-2.aws.neon.tech/api/*`
+  - A origem pública do site precisa estar em **Trusted origins** da Neon Auth (já cadastrada para `https://pc-gamer-v7ss.onrender.com`).
+
+Rodar localmente (o proxy do Vite encaminha `/neon-auth` e `/api` para o Neon; `http://localhost:5173` é uma origem confiável na Neon Auth):
+
+```bash
+npm run build:web
+npm run preview:web        # http://localhost:5173
+```
+
+### Modo Node (alternativa/auto-hospedado)
 
 - **`web/server.mjs`** — servidor Node sem dependências extras: serve a interface gerada em `out/renderer`, injeta `web/bridge.js` e faz proxy da Neon Auth (sessão guardada em cookie `HttpOnly` first-party `financas_session`) e da Neon Function (JWT com cache de 5 min).
 - **`web/bridge.js`** — implementa `window.financas` no navegador via `fetch` na mesma origem, com a mesma API exposta pelo preload do Electron.
-- **`render.yaml`** — blueprint do Render (Web Service Node, plano free, build `npm ci && npm run build`, start `node web/server.mjs`, health check `/health`). Nenhum segredo é necessário no Render: as URLs da Neon Auth e da API são públicas.
-
-Rodar localmente:
+- **`render.yaml`** — blueprint do Render para o modo Node (Web Service Node, plano free, build `npm ci && npm run build`, start `node web/server.mjs`, health check `/health`). Nenhum segredo é necessário no Render: as URLs da Neon Auth e da API são públicas.
 
 ```bash
 npm run build
@@ -197,6 +219,8 @@ node node_modules/electron/install.js
 npm run dev        # app em modo desenvolvimento (electron-vite)
 npm run typecheck  # TypeScript do processo principal/preload + renderer
 npm run build      # gera out/ (main, preload e renderer)
+npm run build:web  # gera out/web (versão web estática)
+npm run preview:web # testa out/web em http://localhost:5173
 npm run dist       # gera o instalador NSIS em release/
 npm run dist:dir   # gera apenas a versão descompactada em release/win-unpacked/
 npm run db:setup   # aplica server/schema.sql no banco Neon
@@ -269,6 +293,7 @@ neon deploy                      # publica neon.ts e a function `api` no branch 
 
 - **Sua senha nunca é armazenada no aplicativo**: cadastro, login e recuperação acontecem diretamente na Neon Auth.
 - O cookie de sessão (`HttpOnly`/`Secure`) fica na partição persistente `persist:financas-auth` e só é manipulado pelo processo principal do Electron. Após o login, o cookie é gravado imediatamente em disco (`flushStore`) para que a sessão sobreviva mesmo se o app for fechado logo em seguida.
+- Na versão web estática, o cookie de sessão continua `HttpOnly`/`Secure` (definido pela Neon Auth através do rewrite same-origin) e o JWT fica apenas em memória no navegador — nada sensível é gravado em `localStorage`.
 - O renderer roda em sandbox, sem integração com Node, e só conversa com o processo principal por canais IPC tipados.
 - A API valida assinatura, emissor e expiração do JWT, valida todas as entradas com Zod e isola os dados por usuário.
 - O app não se conecta a bancos ou corretoras: todos os valores são informados manualmente por você.
@@ -308,11 +333,13 @@ neon deploy                      # publica neon.ts e a function `api` no branch 
 │  ├─ renderer/                interface React (páginas, modais, componentes, estilos, assets)
 │  └─ shared/                  tipos, canais IPC, URLs públicas e constantes
 ├─ web/
+│  ├─ static/web-bridge.js     `window.financas` no modo estático (fetch same-origin)
 │  ├─ server.mjs               servidor web (estáticos + proxy Neon Auth/API + sessão)
-│  └─ bridge.js                `window.financas` no navegador (fetch same-origin)
-├─ render.yaml                 blueprint do Render (Web Service Node da versão web)
+│  └─ bridge.js                `window.financas` no modo Node (fetch same-origin)
+├─ render.yaml                 blueprint do Render (Web Service Node alternativo)
 ├─ electron-builder.yml        configuração do instalador NSIS (x64, por usuário)
 ├─ electron.vite.config.ts     configuração do electron-vite
+├─ vite.web.config.ts          build estático da versão web (`out/web`)
 ├─ neon.ts                     política do branch Neon (Auth + function `api`)
 └─ package.json
 ```
@@ -336,7 +363,7 @@ neon deploy                      # publica neon.ts e a function `api` no branch 
 
 ## Limitações
 
-- Somente **Windows x64**; requer conexão com a internet para login e sincronização.
+- O app desktop é somente para **Windows x64**; a versão web funciona em navegadores modernos (Chrome, Edge, Brave, Firefox). Ambos requerem conexão com a internet para login e sincronização.
 - Movimentações **não podem ser editadas** (exclua e crie novamente).
 - O e-mail de verificação/recuperação é enviado por `auth@mail.myneon.app` (remetente padrão da Neon Auth); em alguns provedores pode cair em spam.
 - O instalador não é assinado digitalmente (o SmartScreen pode exibir aviso na primeira execução).
